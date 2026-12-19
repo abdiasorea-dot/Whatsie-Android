@@ -213,11 +213,16 @@ class WebEngine(
                 }
             },
         )
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartScript(wv, NotificationScript.JS, origins)
-        }
-        notificationsSupported = true
-    }
+        if (WebViewFeature.isFeatureSupported(
+        WebViewFeature.DOCUMENT_START_SCRIPT
+    )
+) {
+    WebViewCompat.addDocumentStartJavaScript(
+        webView,
+        script,
+        setOf("https://web.whatsapp.com")
+    )
+}
 
     private fun openExternally(uri: Uri) {
         if (!UrlPolicy.canOpenExternally(uri.toString())) return
