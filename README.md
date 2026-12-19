@@ -88,6 +88,15 @@ Decisiones clave:
 - Los avisos del mismo chat se reemplazan entre sí en lugar de apilarse.
 - El servicio solo se inicia al abrir la app (no hay arranque automático al encender la tablet).
 
+## Gestos y teclado (tablet)
+
+Dos ajustes en *Ajustes → Conversación (tablet)*, activados por defecto:
+
+- **Deslizar para responder**: arrastra un mensaje hacia la derecha y suéltalo (más de ~72 px) para responderlo. Vibra al llegar al umbral. WhatsApp Web no ofrece este gesto, así que el script abre el menú del mensaje y pulsa «Responder» (reconoce el texto en español, inglés, portugués, francés, alemán, italiano y otros idiomas). Si no encuentra los botones, muestra un aviso y puedes responder con el menú normal.
+- **No abrir el teclado con emojis y stickers**: al pulsar el botón de emojis/GIFs/stickers, el cuadro de texto pasa a `inputmode="none"` y se oculta el teclado; al tocar el cuadro de texto, el teclado vuelve.
+
+**Importante:** ambas funciones dependen de la estructura interna de WhatsApp Web (botones y menús), que WhatsApp cambia sin avisar. Se probaron con una página simulada, **no** con WhatsApp Web real ni en un dispositivo. Si alguna deja de funcionar, desactívala en Ajustes; el resto de la app no se ve afectado.
+
 ## Limitaciones conocidas de esta versión
 
 - **No hay mensajes de voz, llamadas ni videollamadas**: los permisos de cámara y micrófono se deniegan.
