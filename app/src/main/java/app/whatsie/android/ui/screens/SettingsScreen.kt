@@ -72,6 +72,11 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, modifier: Modifier = Modif
                 listOf(ThemeMode.SYSTEM to "Automático", ThemeMode.LIGHT to "Claro", ThemeMode.DARK to "Oscuro"),
                 s.themeMode,
             ) { vm.setThemeMode(it) }
+            Text(
+                "El tema también se aplica a WhatsApp Web si allí está en «Predeterminado del sistema» (WhatsApp Web → Ajustes → Tema).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text("Tamaño del texto: ${zoom.roundToInt()} %", modifier = Modifier.padding(top = 8.dp))
             Slider(
                 value = zoom,
