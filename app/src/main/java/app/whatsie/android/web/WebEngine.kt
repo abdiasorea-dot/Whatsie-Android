@@ -25,6 +25,8 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.webkit.ScriptHandler
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import app.whatsie.android.data.AppSettings
@@ -51,6 +53,8 @@ class WebEngine(
     private var settings = AppSettings()
     private var defaultUserAgent = ""
     private var pendingChooser: ValueCallback<Array<Uri>>? = null
+    private var darkTheme: Boolean? = null
+    private var scriptHandler: ScriptHandler? = null
 
     private val _state = MutableStateFlow<WebState>(WebState.Idle)
     val state: StateFlow<WebState> = _state.asStateFlow()
@@ -185,7 +189,12 @@ class WebEngine(
         wv.setDownloadListener { _, _, _, _, _ ->
             Toast.makeText(app, "La descarga de archivos aún no está disponible en esta versión", Toast.LENGTH_LONG).show()
         }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            // El tema lo decide WhatsApp Web (guiado por la app); el WebView no debe oscurecer por su cuenta.
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(wv.settings, false)
+        }
         installBridge(wv)
+        installStartScript(wv)
         applyTo(wv)
         return wv
     }
@@ -194,6 +203,27 @@ class WebEngine(
         wv.settings.textZoom = settings.zoomPercent
         wv.settings.userAgentString =
             if (settings.desktopMode) UserAgents.desktopFrom(defaultUserAgent) else defaultUserAgent
+    }
+
+    /** Tema efectivo de la app (ya resuelto: claro u oscuro). Se propaga a la página al instante. */
+    fun setDarkTheme(dark: Boolean) {
+        if (darkTheme == dark) return
+        darkTheme = dark
+        val wv = webViewInstance ?: return
+        installStartScript(wv)
+        if (UrlPolicy.isInternal(wv.url ?: "")) wv.evaluateJavascript(ThemeScript.js(dark), null)
+    }
+
+    private fun pageScript(): String = buildString {
+        if (notificationsSupported) appendLine(NotificationScript.JS)
+        append(ThemeScript.js(darkTheme))
+    }
+
+    /** Registra el script para que se ejecute al inicio de cada documento de web.whatsapp.com. */
+    private fun installStartScript(wv: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        scriptHandler?.remove()
+        scriptHandler = WebViewCompat.addDocumentStartJavaScript(wv, pageScript(), setOf(NotificationScript.ORIGIN))
     }
 
     private fun installBridge(wv: WebView) {
@@ -217,12 +247,12 @@ class WebEngine(
     }
 
     /**
-     * Inyecta el script de notificaciones. Es idempotente (comprueba window.__whatsieReady), por lo que
+     * Inyecta los scripts de notificaciones y tema. Son idempotentes (comprueban banderas en window), por lo que
      * puede llamarse varias veces durante la carga. Solo se inyecta en https://web.whatsapp.com.
      */
     private fun injectScript(view: WebView, url: String?) {
-        if (notificationsSupported && url != null && UrlPolicy.isInternal(url)) {
-            view.evaluateJavascript(NotificationScript.JS, null)
+        if (url != null && UrlPolicy.isInternal(url)) {
+            view.evaluateJavascript(pageScript(), null)
         }
     }
 
@@ -286,6 +316,7 @@ class WebEngine(
             (view.parent as? ViewGroup)?.removeView(view)
             view.destroy()
             webViewInstance = null
+            scriptHandler = null
             _state.value = WebState.Error("El motor web se detuvo y se reinició. Pulsa Reintentar.", false)
             _generation.value += 1
             return true
