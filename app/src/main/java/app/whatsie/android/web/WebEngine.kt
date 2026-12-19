@@ -197,32 +197,47 @@ class WebEngine(
     }
 
     private fun installBridge(wv: WebView) {
-        notificationsSupported = false
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
-        val origins = setOf(NotificationScript.ORIGIN)
-        WebViewCompat.addWebMessageListener(
-            wv,
-            NotificationScript.BRIDGE_NAME,
-            origins,
-            WebViewCompat.WebMessageListener { _, message, _, isMainFrame, _ ->
-                if (!isMainFrame) return@WebMessageListener
-                when (val event = BridgeParser.parse(message.data)) {
-                    is BridgeEvent.Notification -> onNotification(event)
-                    is BridgeEvent.Unread -> _unread.value = event.count
-                    null -> Unit
-                }
-            },
+        
+private fun installBridge(wv: WebView) {
+    notificationsSupported = false
+
+    if (!WebViewFeature.isFeatureSupported(
+            WebViewFeature.WEB_MESSAGE_LISTENER
         )
-        if (WebViewFeature.isFeatureSupported(
-        WebViewFeature.DOCUMENT_START_SCRIPT
+    ) return
+
+    val origins = setOf(NotificationScript.ORIGIN)
+
+    WebViewCompat.addWebMessageListener(
+        wv,
+        NotificationScript.BRIDGE_NAME,
+        origins,
+        WebViewCompat.WebMessageListener {
+                _, message, _, isMainFrame, _ ->
+
+            if (!isMainFrame) return@WebMessageListener
+            when (val event = BridgeParser.parse(message.data)) {
+                is BridgeEvent.Notification -> onNotification(event)
+                is BridgeEvent.Unread -> _unread.value = event.count
+                null -> Unit
+            }
+        }
     )
-) {
-    WebViewCompat.addDocumentStartJavaScript(
-        webView,
-        script,
-        setOf("https://web.whatsapp.com")
-    )
+
+    notificationsSupported = true
+
+    if (WebViewFeature.isFeatureSupported(
+            WebViewFeature.DOCUMENT_START_SCRIPT
+        )
+    ) {
+        WebViewCompat.addDocumentStartJavaScript(
+            wv,
+            NotificationScript.JS,
+            setOf(NotificationScript.ORIGIN)
+        )
+    }
 }
+
 
     private fun openExternally(uri: Uri) {
         if (!UrlPolicy.canOpenExternally(uri.toString())) return
