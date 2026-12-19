@@ -76,7 +76,7 @@ Decisiones clave:
 **El problema:** WhatsApp Web envía avisos con la API Web Push / Service Worker, que Android WebView **no soporta**. Además, un WebView no se ejecuta cuando Android mata el proceso. No existe una forma legítima de recibir mensajes sin tener la sesión web abierta.
 
 **Lo implementado** (solo lo que la plataforma permite):
-1. Un script inyectado intercepta `new Notification(...)` que WhatsApp Web usa **mientras la página está activa**, y reenvía título y texto a la app, que muestra una **notificación nativa** (con canal propio, toque para abrir la app y opción de ocultar contenido).
+1. Un script inyectado al cargar la página intercepta `new Notification(...)` que WhatsApp Web usa **mientras la página está activa**, y reenvía título y texto a la app, que muestra una **notificación nativa** (con canal propio, toque para abrir la app y opción de ocultar contenido).
 2. Lee el contador «(N)» del título de la página para mostrar el número de chats sin leer en la barra de navegación.
 3. **Opcional: «Mantener sesión en segundo plano»**: un servicio en primer plano (con notificación permanente) mantiene vivo el proceso y la sesión para que los avisos lleguen con la app cerrada.
 
@@ -92,7 +92,7 @@ Decisiones clave:
 
 - **No hay mensajes de voz, llamadas ni videollamadas**: los permisos de cámara y micrófono se deniegan.
 - **No se pueden descargar archivos** desde el chat (se muestra un aviso). Sí se pueden **adjuntar** archivos.
-- El tema de WhatsApp Web (claro/oscuro) se elige dentro de WhatsApp Web (*Ajustes → Tema*). El modo claro/oscuro de Whatsie afecta a la interfaz nativa.
+- **Tema:** el modo claro/oscuro de Whatsie también se aplica a WhatsApp Web, siempre que en WhatsApp Web (*Ajustes → Tema*) esté en «Predeterminado del sistema». Si allí eliges «Claro» u «Oscuro» fijo, ese ajuste tiene prioridad. El cambio es inmediato, sin recargar.
 - «Tamaño del texto» usa el zoom de texto del WebView (50–150 %), no el zoom de página.
 - Si WhatsApp exige un navegador más reciente, actualiza «Android System WebView».
 - Textos de la interfaz solo en español.
