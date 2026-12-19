@@ -197,47 +197,34 @@ class WebEngine(
     }
 
     private fun installBridge(wv: WebView) {
-        
-private fun installBridge(wv: WebView) {
-    notificationsSupported = false
-
-    if (!WebViewFeature.isFeatureSupported(
-            WebViewFeature.WEB_MESSAGE_LISTENER
-        )
-    ) return
-
-    val origins = setOf(NotificationScript.ORIGIN)
-
-    WebViewCompat.addWebMessageListener(
-        wv,
-        NotificationScript.BRIDGE_NAME,
-        origins,
-        WebViewCompat.WebMessageListener {
-                _, message, _, isMainFrame, _ ->
-
-            if (!isMainFrame) return@WebMessageListener
-            when (val event = BridgeParser.parse(message.data)) {
-                is BridgeEvent.Notification -> onNotification(event)
-                is BridgeEvent.Unread -> _unread.value = event.count
-                null -> Unit
-            }
-        }
-    )
-
-    notificationsSupported = true
-
-    if (WebViewFeature.isFeatureSupported(
-            WebViewFeature.DOCUMENT_START_SCRIPT
-        )
-    ) {
-        WebViewCompat.addDocumentStartJavaScript(
+        notificationsSupported = false
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        val origins = setOf(NotificationScript.ORIGIN)
+        WebViewCompat.addWebMessageListener(
             wv,
-            NotificationScript.JS,
-            setOf(NotificationScript.ORIGIN)
+            NotificationScript.BRIDGE_NAME,
+            origins,
+            WebViewCompat.WebMessageListener { _, message, _, isMainFrame, _ ->
+                if (!isMainFrame) return@WebMessageListener
+                when (val event = BridgeParser.parse(message.data)) {
+                    is BridgeEvent.Notification -> onNotification(event)
+                    is BridgeEvent.Unread -> _unread.value = event.count
+                    null -> Unit
+                }
+            },
         )
+        notificationsSupported = true
     }
-}
 
+    /**
+     * Inyecta el script de notificaciones. Es idempotente (comprueba window.__whatsieReady), por lo que
+     * puede llamarse varias veces durante la carga. Solo se inyecta en https://web.whatsapp.com.
+     */
+    private fun injectScript(view: WebView, url: String?) {
+        if (notificationsSupported && url != null && UrlPolicy.isInternal(url)) {
+            view.evaluateJavascript(NotificationScript.JS, null)
+        }
+    }
 
     private fun openExternally(uri: Uri) {
         if (!UrlPolicy.canOpenExternally(uri.toString())) return
@@ -265,16 +252,15 @@ private fun installBridge(wv: WebView) {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             _state.value = WebState.Loading(0)
-            // Plan B si el WebView no admite scripts de inicio de documento.
-            if (notificationsSupported &&
-                !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) &&
-                url != null && UrlPolicy.isInternal(url)
-            ) {
-                view.evaluateJavascript(NotificationScript.JS, null)
-            }
+            injectScript(view, url)
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            injectScript(view, url)
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
+            injectScript(view, url)
             if (_state.value !is WebState.Error) _state.value = WebState.Ready
             CookieManager.getInstance().flush()
         }
